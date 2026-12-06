@@ -142,6 +142,26 @@
   <!-- MAIN CONTAINER -->
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6 sm:space-y-8">
 
+    <!-- RINGKASAN KEUANGAN SHIFT BERJALAN - SELURUH CABANG -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4" aria-label="Ringkasan keuangan shift berjalan">
+      <div class="bento-card-steel p-4 flex flex-col justify-between space-y-3">
+        <div class="flex items-center justify-between">
+          <p class="text-[10px] font-bold tracking-wider text-white/70 uppercase">Total Pemasukan · Shift Berjalan</p>
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        </div>
+        <h3 id="shiftTotalIncome" class="text-xl sm:text-2xl font-bold font-mono-num text-white tracking-tight">Rp 0</h3>
+        <p class="text-[9px] text-white/60">Gabungan seluruh cabang sejak tutup buku terakhir masing-masing</p>
+      </div>
+      <div class="bento-card p-4 flex flex-col justify-between space-y-3">
+        <div class="flex items-center justify-between">
+          <p class="text-[10px] font-bold tracking-wider text-[#7B7F8D] uppercase">Total Pengeluaran · Shift Berjalan</p>
+          <span class="w-2 h-2 rounded-full bg-rose-400"></span>
+        </div>
+        <h3 id="shiftTotalExpense" class="text-xl sm:text-2xl font-bold font-mono-num text-[#EAEAEA] tracking-tight">Rp 0</h3>
+        <p class="text-[9px] text-[#7B7F8D]">Gabungan seluruh cabang sejak tutup buku terakhir masing-masing</p>
+      </div>
+    </section>
+
     <!-- RINGKASAN CASH / QRIS / TRANSFER -->
     <section class="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
       <div class="bento-card p-4 space-y-3">
@@ -492,6 +512,7 @@
         if (requestId !== fetchRequestId) return;
 
         masterDataCache = data;
+        renderShiftSummary();
         renderGlobalSummary();
         renderBranchTrays();
         renderCloseBookTable();
@@ -547,6 +568,34 @@
 
     function sameBranch(a, b) {
       return getBranchValue(a).toUpperCase() === String(b || '').trim().toUpperCase();
+    }
+
+    function renderShiftSummary() {
+      const branches = masterDataCache?.summary?.branch_performance;
+      const incomeEl = document.getElementById('shiftTotalIncome');
+      const expenseEl = document.getElementById('shiftTotalExpense');
+      if (!incomeEl || !expenseEl) return;
+
+      if (!Array.isArray(branches)) {
+        incomeEl.innerText = '—';
+        expenseEl.innerText = '—';
+        return;
+      }
+
+      const totals = branches.reduce((acc, branch) => {
+        const shift = branch?.shift_baru;
+        if (!shift || typeof shift !== 'object') return acc;
+
+        const income = Number(shift.pemasukan);
+        const expense = Number(shift.pengeluaran);
+
+        if (Number.isFinite(income)) acc.income += income;
+        if (Number.isFinite(expense)) acc.expense += expense;
+        return acc;
+      }, { income: 0, expense: 0 });
+
+      incomeEl.innerText = formatRupiah(totals.income);
+      expenseEl.innerText = formatRupiah(totals.expense);
     }
 
     function renderGlobalSummary() {
