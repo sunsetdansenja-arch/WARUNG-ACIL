@@ -142,41 +142,6 @@
   <!-- MAIN CONTAINER -->
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6 sm:space-y-8">
 
-    <!-- GLOBAL SUMMARY CARDS -->
-    <section class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-      <div class="bento-card-steel p-4 flex flex-col justify-between space-y-3">
-        <div class="flex items-center justify-between">
-          <p class="text-[10px] font-bold tracking-wider text-white/70 uppercase">Total Pemasukan</p>
-          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-        </div>
-        <h3 id="statTotalIn" class="text-lg sm:text-2xl font-bold font-mono-num text-white tracking-tight">Rp 0</h3>
-      </div>
-
-      <div class="bento-card p-4 flex flex-col justify-between space-y-3">
-        <div class="flex items-center justify-between">
-          <p class="text-[10px] font-bold tracking-wider text-[#7B7F8D] uppercase">Total Pengeluaran</p>
-          <span class="w-2 h-2 rounded-full bg-rose-400"></span>
-        </div>
-        <h3 id="statTotalOut" class="text-lg sm:text-2xl font-bold font-mono-num text-[#EAEAEA] tracking-tight">Rp 0</h3>
-      </div>
-
-      <div class="bento-card p-4 flex flex-col justify-between space-y-3">
-        <div class="flex items-center justify-between">
-          <p class="text-[10px] font-bold tracking-wider text-[#7B7F8D] uppercase">Net</p>
-          <i data-lucide="scale" class="w-3.5 h-3.5 text-[#7B7F8D]"></i>
-        </div>
-        <h3 id="statTotalNet" class="text-lg sm:text-2xl font-bold font-mono-num text-[#EAEAEA] tracking-tight">Rp 0</h3>
-      </div>
-
-      <div class="bento-card-sand p-4 flex flex-col justify-between space-y-3">
-        <div class="flex items-center justify-between">
-          <p class="text-[10px] font-bold tracking-wider text-[#121316]/70 uppercase">Saldo Semua Metode</p>
-          <i data-lucide="wallet-cards" class="w-3.5 h-3.5 text-[#121316]"></i>
-        </div>
-        <h3 id="statTotalBalance" class="text-lg sm:text-2xl font-bold font-mono-num text-[#121316] tracking-tight">Rp 0</h3>
-      </div>
-    </section>
-
     <!-- RINGKASAN CASH / QRIS / TRANSFER -->
     <section class="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
       <div class="bento-card p-4 space-y-3">
@@ -626,10 +591,6 @@
         (methods.QRIS.in - methods.QRIS.out) +
         (methods.TRANSFER.in - methods.TRANSFER.out);
 
-      document.getElementById('statTotalIn').innerText = formatRupiah(totalIn);
-      document.getElementById('statTotalOut').innerText = formatRupiah(totalOut);
-      document.getElementById('statTotalNet').innerText = formatRupiah(totalNet);
-      document.getElementById('statTotalBalance').innerText = formatRupiah(totalBalance);
 
       document.getElementById('methodCashIn').innerText = formatRupiah(methods.CASH.in);
       document.getElementById('methodCashOut').innerText = formatRupiah(methods.CASH.out);
