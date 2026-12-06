@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Master Dashboard - Warung Acil</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- External Config Script -->
+  <script src="config.js"></script>
+
+  <style>
+    :root {
+      --bg-main: #121316;
+      --card-bg: #1B1C20;
+      --card-steel: #5C6C8F;
+      --card-sand: #C7C5B8;
+      --text-main: #EAEAEA;
+      --text-muted: #7B7F8D;
+      --border-hairline: rgba(255, 255, 255, 0.08);
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+    }
+
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .bento-card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+    }
+
+    .bento-card-steel {
+      background-color: var(--card-steel);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      color: #FFFFFF;
+    }
+
+    .bento-card-sand {
+      background-color: var(--card-sand);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 12px;
+      color: #121316;
+    }
+
+    /* Loading Overlay Animation */
+    #loadingOverlay {
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+    #loadingOverlay.hidden-overlay {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    
+    .spinner {
+      border: 3px solid rgba(255, 255, 255, 0.1);
+      border-top-color: #EAEAEA;
+      animation: spinner 0.8s linear infinite;
+    }
+    @keyframes spinner {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #121316;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2D3039;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-16 relative antialiased selection:bg-[#5C6C8F] selection:text-white">
+
+  <!-- LOADING OVERLAY ANIMATION -->
+  <div id="loadingOverlay" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#121316]/80 backdrop-blur-md hidden-overlay">
+    <div class="bento-card p-6 flex flex-col items-center space-y-3 shadow-2xl">
+      <div class="w-8 h-8 rounded-full spinner"></div>
+      <p class="text-xs font-mono-num tracking-wider text-[#7B7F8D] uppercase">Memuat Data Master...</p>
+    </div>
+  </div>
+
+  <!-- TOP BAR / HEADER -->
+  <header class="sticky top-0 z-30 bg-[#121316]/90 backdrop-blur-md border-b border-white/[0.08]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="w-8 h-8 rounded-lg bg-[#5C6C8F] text-white flex items-center justify-center font-bold text-xs tracking-wider">
+          WA
+        </div>
+        <div>
+          <h1 class="font-bold text-sm tracking-wide text-[#EAEAEA] uppercase">Master Dashboard</h1>
+          <p class="text-[11px] text-[#7B7F8D] font-medium tracking-wide uppercase">Warung Acil Group</p>
+        </div>
+      </div>
+
+      <!-- ACTION BUTTONS -->
+      <div class="flex items-center space-x-2 sm:space-x-3">
+        <!-- Button Navigasi ke admin.html -->
+        <a href="admin.html" class="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-[#EAEAEA] hover:bg-white/10 transition text-xs tracking-wide uppercase font-medium">
+          <i data-lucide="shield" class="w-3.5 h-3.5 text-[#5C6C8F]"></i>
+          <span class="hidden sm:inline">Panel Admin</span>
+        </a>
+
+        <!-- Button Refresh Data -->
+        <button onclick="fetchMasterData()" class="p-1.5 rounded-lg bg-white/5 border border-white/10 text-[#7B7F8D] hover:text-[#EAEAEA] hover:bg-white/10 transition" title="Refresh Data">
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+        </button>
+
+        <!-- Button Keluar -->
+        <button onclick="logout()" class="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20 transition text-xs tracking-wide uppercase font-medium">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Keluar</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6 sm:space-y-8">
+
+    <!-- GLOBAL SUMMARY CARDS -->
+    <section class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bento-card-steel p-4 flex flex-col justify-between space-y-3">
+        <div class="flex items-center justify-between">
+          <p class="text-[10px] font-bold tracking-wider text-white/70 uppercase">Total Pemasukan</p>
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        </div>
+        <h3 id="statTotalIn" class="text-lg sm:text-2xl font-bold font-mono-num text-white tracking-tight">Rp 0</h3>
+      </div>
+
+      <div class="bento-card p-4 flex flex-col justify-between space-y-3">
+        <div class="flex items-center justify-between">
+          <p class="text-[10px] font-bold tracking-wider text-[#7B7F8D] uppercase">Total Pengeluaran</p>
+          <span class="w-2 h-2 rounded-full bg-rose-400"></span>
+        </div>
+        <h3 id="statTotalOut" class="text-lg sm:text-2xl font-bold font-mono-num text-[#EAEAEA] tracking-tight">Rp 0</h3>
+      </div>
+
+      <div class="bento-card p-4 flex flex-col justify-between space-y-3">
+        <div class="flex items-center justify-between">
+          <p class="text-[10px] font-bold tracking-wider text-[#7B7F8D] uppercase">Net</p>
+          <i data-lucide="scale" class="w-3.5 h-3.5 text-[#7B7F8D]"></i>
+        </div>
+        <h3 id="statTotalNet" class="text-lg sm:text-2xl font-bold font-mono-num text-[#EAEAEA] tracking-tight">Rp 0</h3>
+      </div>
+
+      <div class="bento-card-sand p-4 flex flex-col justify-between space-y-3">
+        <div class="flex items-center justify-between">
+          <p class="text-[10px] font-bold tracking-wider text-[#121316]/70 uppercase">Saldo Semua Metode</p>
+          <i data-lucide="wallet-cards" class="w-3.5 h-3.5 text-[#121316]"></i>
+        </div>
+        <h3 id="statTotalBalance" class="text-lg sm:text-2xl font-bold font-mono-num text-[#121316] tracking-tight">Rp 0</h3>
+      </div>
+    </section>
+
+    <!-- RINGKASAN CASH / QRIS / TRANSFER -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
+      <div class="bento-card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-[10px] font-bold tracking-wider text-[#7B7F8D] uppercase">Cash</p>
+            <p class="text-[9px] text-[#7B7F8D] mt-0.5">Saldo kas/laci</p>
+          </div>
+          <i data-lucide="wallet" class="w-4 h-4 text-[#7B7F8D]"></i>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-[10px]">
+          <div>
+            <p class="text-[#7B7F8D] uppercase">Masuk</p>
+            <p id="methodCashIn" class="font-mono-num font-semibold text-emerald-400">Rp 0</p>
+          </div>
+          <div>
+            <p class="text-[#7B7F8D] uppercase">Keluar</p>
+            <p id="methodCashOut" class="font-mono-num font-semibold text-rose-400">Rp 0</p>
+          </div>
+          <div>
+            <p class="text-[#7B7F8D] uppercase">Saldo</p>
+            <p id="methodCashBalance" class="font-mono-num font-bold text-[#EAEAEA]">Rp 0</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bento-card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-[10px] font-bold tracking-wider text-[#7B7F8D] uppercase">QRIS</p>
+            <p class="text-[9px] text-[#7B7F8D] mt-0.5">Saldo QRIS</p>
+          </div>
+          <i data-lucide="qr-code" class="w-4 h-4 text-[#7B7F8D]"></i>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-[10px]">
+          <div>
+            <p class="text-[#7B7F8D] uppercase">Masuk</p>
+            <p id="methodQrisIn" class="font-mono-num font-semibold text-emerald-400">Rp 0</p>
+          </div>
+          <div>
+            <p class="text-[#7B7F8D] uppercase">Keluar</p>
+            <p id="methodQrisOut" class="font-mono-num font-semibold text-rose-400">Rp 0</p>
+          </div>
+          <div>
+            <p class="text-[#7B7F8D] uppercase">Saldo</p>
+            <p id="methodQrisBalance" class="font-mono-num font-bold text-[#EAEAEA]">Rp 0</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bento-card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-[10px] font-bold tracking-wider text-[#7B7F8D] uppercase">Transfer</p>
+            <p class="text-[9px] text-[#7B7F8D] mt-0.5">Saldo transfer</p>
+          </div>
+          <i data-lucide="landmark" class="w-4 h-4 text-[#7B7F8D]"></i>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-[10px]">
+          <div>
+            <p class="text-[#7B7F8D] uppercase">Masuk</p>
+            <p id="methodTransferIn" class="font-mono-num font-semibold text-emerald-400">Rp 0</p>
+          </div>
+          <div>
+            <p class="text-[#7B7F8D] uppercase">Keluar</p>
+            <p id="methodTransferOut" class="font-mono-num font-semibold text-rose-400">Rp 0</p>
+          </div>
+          <div>
+            <p class="text-[#7B7F8D] uppercase">Saldo</p>
+            <p id="methodTransferBalance" class="font-mono-num font-bold text-[#EAEAEA]">Rp 0</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION: TRAY PERFORMA CABANG -->
+    <section class="space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xs font-bold tracking-wider text-[#EAEAEA] uppercase">Performa Cabang</h2>
+          <p class="text-[11px] text-[#7B7F8D]">Ringkasan transaksi dan omset di 6 cabang resmi</p>
+        </div>
+
+        <!-- FILTER TAB -->
+        <div class="inline-flex p-1 bg-[#1B1C20] border border-white/[0.08] rounded-lg self-start sm:self-auto w-full sm:w-auto justify-between sm:justify-start">
+          <button onclick="setBranchFilter('shift_baru')" id="btnFilterShift" class="flex-1 sm:flex-none px-3 py-1 text-[11px] font-bold tracking-wider rounded transition bg-[#5C6C8F] text-white text-center uppercase">
+            Shift Baru
+          </button>
+          <button onclick="setBranchFilter('minggu_ini')" id="btnFilterMinggu" class="flex-1 sm:flex-none px-3 py-1 text-[11px] font-medium tracking-wider rounded transition text-[#7B7F8D] hover:text-[#EAEAEA] text-center uppercase">
+            Minggu Ini
+          </button>
+          <button onclick="setBranchFilter('bulan_ini')" id="btnFilterBulan" class="flex-1 sm:flex-none px-3 py-1 text-[11px] font-medium tracking-wider rounded transition text-[#7B7F8D] hover:text-[#EAEAEA] text-center uppercase">
+            Bulan Ini
+          </button>
+        </div>
+      </div>
+
+      <!-- GRID TRAY 6 CABANG -->
+      <div id="branchTrayContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Rendered via JavaScript -->
+      </div>
+    </section>
+
+    <!-- SECTION: LOG TUTUP BUKU TERAKHIR -->
+    <section class="bento-card p-4 sm:p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-white/[0.08] pb-3">
+        <h2 class="font-bold text-xs tracking-wider text-[#EAEAEA] uppercase">Riwayat Tutup Buku Kasir</h2>
+        <span class="text-[10px] font-mono-num text-[#7B7F8D] tracking-wider uppercase">10 Data Terakhir • Klik untuk detail</span>
+      </div>
+
+      <!-- TABLE CONTAINER WITH SCROLL FOR MOBILE -->
+      <div class="overflow-x-auto -mx-4 sm:mx-0 px-4 sm:px-0">
+        <table class="w-full text-left border-collapse text-xs min-w-[500px] sm:min-w-full">
+          <thead>
+            <tr class="border-b border-white/[0.08] text-[#7B7F8D] font-bold text-[10px] tracking-wider uppercase">
+              <th class="py-2.5 px-3">Waktu</th>
+              <th class="py-2.5 px-3">Cabang</th>
+              <th class="py-2.5 px-3">Kasir</th>
+              <th class="py-2.5 px-3 text-right">Uang Masuk</th>
+              <th class="py-2.5 px-3 text-right">Uang Keluar</th>
+            </tr>
+          </thead>
+          <tbody id="tableCloseBookBody" class="divide-y divide-white/[0.04] text-[#EAEAEA]">
+            <!-- Rendered via JavaScript -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- MODAL DETAIL TUTUP BUKU -->
+    <div id="closeBookDetailModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+      <div class="bento-card w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl">
+        <div class="p-5 border-b border-white/[0.08] flex items-start justify-between">
+          <div>
+            <p class="text-[10px] text-[#7B7F8D] uppercase tracking-wider">Detail Tutup Buku</p>
+            <h3 id="detailBranch" class="text-sm font-bold text-[#EAEAEA] uppercase mt-1">-</h3>
+            <p id="detailMeta" class="text-[10px] text-[#7B7F8D] mt-1"></p>
+          </div>
+          <button onclick="closeCloseBookDetail()" class="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-[#7B7F8D] hover:text-white">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="p-5 space-y-4">
+          <div class="text-[10px] text-[#7B7F8D]">
+            Periode:
+            <span id="detailPeriod" class="font-mono-num text-[#EAEAEA]"></span>
+          </div>
+
+          <div class="space-y-3">
+            <div class="border border-white/[0.08] rounded-lg p-3">
+              <div class="flex justify-between items-center mb-2">
+                <span class="font-bold text-xs uppercase">Cash</span>
+                <span id="detailCashTotal" class="font-mono-num font-bold">Rp 0</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2 text-[10px]">
+                <div><span class="text-[#7B7F8D]">Masuk</span><p id="detailCashIn" class="font-mono-num text-emerald-400">Rp 0</p></div>
+                <div><span class="text-[#7B7F8D]">Keluar</span><p id="detailCashOut" class="font-mono-num text-rose-400">Rp 0</p></div>
+              </div>
+            </div>
+
+            <div class="border border-white/[0.08] rounded-lg p-3">
+              <div class="flex justify-between items-center mb-2">
+                <span class="font-bold text-xs uppercase">QRIS</span>
+                <span id="detailQrisTotal" class="font-mono-num font-bold">Rp 0</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2 text-[10px]">
+                <div><span class="text-[#7B7F8D]">Masuk</span><p id="detailQrisIn" class="font-mono-num text-emerald-400">Rp 0</p></div>
+                <div><span class="text-[#7B7F8D]">Keluar</span><p id="detailQrisOut" class="font-mono-num text-rose-400">Rp 0</p></div>
+              </div>
+            </div>
+
+            <div class="border border-white/[0.08] rounded-lg p-3">
+              <div class="flex justify-between items-center mb-2">
+                <span class="font-bold text-xs uppercase">Transfer</span>
+                <span id="detailTransferTotal" class="font-mono-num font-bold">Rp 0</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2 text-[10px]">
+                <div><span class="text-[#7B7F8D]">Masuk</span><p id="detailTransferIn" class="font-mono-num text-emerald-400">Rp 0</p></div>
+                <div><span class="text-[#7B7F8D]">Keluar</span><p id="detailTransferOut" class="font-mono-num text-rose-400">Rp 0</p></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="border-t border-dashed border-white/[0.12] pt-3 space-y-2">
+            <div class="flex justify-between text-xs">
+              <span class="font-bold uppercase">Total Pemasukan</span>
+              <span id="detailTotalIn" class="font-mono-num font-bold text-emerald-400">Rp 0</span>
+            </div>
+            <div class="flex justify-between text-xs">
+              <span class="font-bold uppercase">Total Pengeluaran</span>
+              <span id="detailTotalOut" class="font-mono-num font-bold text-rose-400">Rp 0</span>
+            </div>
+            <div class="flex justify-between border-t border-white/[0.08] pt-2">
+              <span class="font-bold uppercase text-xs">Net</span>
+              <span id="detailNet" class="font-mono-num font-bold text-sm text-[#EAEAEA]">Rp 0</span>
+            </div>
+          </div>
+
+          <button onclick="closeCloseBookDetail()" class="w-full py-2.5 rounded-lg bg-[#5C6C8F] text-white text-xs font-bold uppercase tracking-wider hover:opacity-90 transition">
+            Tutup
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    let masterDataCache = null;
+    let activeFilter = 'shift_baru';
+    let isFetchingMasterData = false;
+    let fetchRequestId = 0;
+    const FETCH_TIMEOUT_MS = 20000;
+
+    const WEBHOOK_URL = 'https://n8n-mzbmiib3etk4.kangkung.sumopod.my.id/webhook/0c2f335e-543b-4f3e-968e-f70d412f194b';
+
+    function showLoading(show) {
+      const overlay = document.getElementById('loadingOverlay');
+      if (!overlay) return;
+      overlay.classList.toggle('hidden-overlay', !show);
+    }
+
+    function formatRupiah(val) {
+      const num = Number(val);
+      return 'Rp ' + (Number.isFinite(num) ? num : 0).toLocaleString('id-ID');
+    }
+
+    function parseTimestamp(value) {
+      if (value === null || value === undefined || value === '') return 0;
+      const numeric = Number(value);
+      if (Number.isFinite(numeric) && numeric > 0) {
+        return numeric < 100000000000 ? numeric * 1000 : numeric;
+      }
+      const parsed = new Date(value).getTime();
+      return Number.isFinite(parsed) ? parsed : 0;
+    }
+
+    function formatDate(value) {
+      const ts = parseTimestamp(value);
+      if (!ts) return 'Belum Pernah';
+      return new Date(ts).toLocaleString('id-ID', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function setStatusMessage(message, type = 'error') {
+      const container = document.getElementById('branchTrayContainer');
+      if (!container) return;
+      const cls = type === 'error'
+        ? 'text-rose-400'
+        : 'text-[#7B7F8D]';
+      container.innerHTML = `<div class="col-span-full text-center py-8 text-xs font-mono-num ${cls}">${escapeHtml(message)}</div>`;
+    }
+
+    function extractMasterPayload(result) {
+      let candidate = result;
+      if (Array.isArray(candidate)) candidate = candidate[0];
+
+      if (candidate?.json?.data) return candidate.json.data;
+      if (candidate?.data) return candidate.data;
+      if (candidate?.json && (candidate.json.summary || candidate.json.pembukuan_logs)) return candidate.json;
+      if (candidate?.summary || candidate?.pembukuan_logs) return candidate;
+
+      return null;
+    }
+
+    function validateMasterData(data) {
+      if (!data || typeof data !== 'object') {
+        throw new Error('Response master tidak memiliki data yang valid.');
+      }
+
+      if (!data.summary || typeof data.summary !== 'object') {
+        throw new Error('Data summary master tidak ditemukan.');
+      }
+
+      if (!Array.isArray(data.summary.branch_performance)) {
+        throw new Error('Data performa cabang tidak valid.');
+      }
+
+      if (!Array.isArray(data.pembukuan_logs)) {
+        throw new Error('Data riwayat tutup buku tidak valid.');
+      }
+
+      return true;
+    }
+
+    async function fetchMasterData() {
+      if (isFetchingMasterData) return;
+
+      isFetchingMasterData = true;
+      const requestId = ++fetchRequestId;
+      showLoading(true);
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+
+      try {
+        const response = await fetch(WEBHOOK_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'get_master' }),
+          signal: controller.signal,
+          cache: 'no-store'
+        });
+
+        const contentType = response.headers.get('content-type') || '';
+        let result;
+
+        if (contentType.includes('application/json')) {
+          result = await response.json();
+        } else {
+          const text = await response.text();
+          try {
+            result = JSON.parse(text);
+          } catch {
+            throw new Error(`Server mengembalikan response non-JSON (HTTP ${response.status}).`);
+          }
+        }
+
+        if (!response.ok) {
+          const serverMessage =
+            result?.message ||
+            result?.error ||
+            result?.json?.message ||
+            result?.json?.error ||
+            `HTTP ${response.status}`;
+          throw new Error(`Gagal mengambil data master: ${serverMessage}`);
+        }
+
+        const data = extractMasterPayload(result);
+        validateMasterData(data);
+
+        // Jangan biarkan response lama menimpa response yang lebih baru.
+        if (requestId !== fetchRequestId) return;
+
+        masterDataCache = data;
+        renderGlobalSummary();
+        renderBranchTrays();
+        renderCloseBookTable();
+      } catch (err) {
+        if (requestId !== fetchRequestId) return;
+
+        console.error('Gagal mengambil master data:', err);
+
+        let message = err?.message || 'Gagal memuat data master.';
+        if (err?.name === 'AbortError') {
+          message = 'Request timeout. Server tidak merespons dalam 20 detik.';
+        }
+
+        setStatusMessage(message, 'error');
+
+        const tbody = document.getElementById('tableCloseBookBody');
+        if (tbody) {
+          tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-xs font-mono-num text-rose-400">${escapeHtml(message)}</td></tr>`;
+        }
+      } finally {
+        clearTimeout(timeoutId);
+        isFetchingMasterData = false;
+        setTimeout(() => showLoading(false), 200);
+      }
+    }
+
+    function getTransactionMethod(item) {
+      return String(
+        item?.TRANSAKSI ??
+        item?.transaksi ??
+        item?.METODE ??
+        item?.metode ??
+        ''
+      ).trim().toUpperCase();
+    }
+
+    function getTransactionAmount(item) {
+      return Number(
+        item?.NOMINAL ??
+        item?.nominal ??
+        0
+      ) || 0;
+    }
+
+    function getBranchValue(item) {
+      return String(
+        item?.CABANG ??
+        item?.cabang ??
+        item?.branch ??
+        ''
+      ).trim();
+    }
+
+    function sameBranch(a, b) {
+      return getBranchValue(a).toUpperCase() === String(b || '').trim().toUpperCase();
+    }
+
+    function renderGlobalSummary() {
+      if (!masterDataCache?.summary) return;
+
+      const s = masterDataCache.summary;
+      const allIn = Array.isArray(masterDataCache.money_in) ? masterDataCache.money_in : [];
+      const allOut = Array.isArray(masterDataCache.money_out) ? masterDataCache.money_out : [];
+
+      let totalIn = 0;
+      let totalOut = 0;
+
+      const methods = {
+        CASH: { in: 0, out: 0 },
+        QRIS: { in: 0, out: 0 },
+        TRANSFER: { in: 0, out: 0 }
+      };
+
+      allIn.forEach(item => {
+        const amount = getTransactionAmount(item);
+        const method = getTransactionMethod(item);
+        totalIn += amount;
+
+        if (method === 'CASH') methods.CASH.in += amount;
+        else if (method === 'QRIS') methods.QRIS.in += amount;
+        else if (method === 'TRANSFER' || method === 'TRF') methods.TRANSFER.in += amount;
+      });
+
+      allOut.forEach(item => {
+        const amount = getTransactionAmount(item);
+        const method = getTransactionMethod(item);
+        totalOut += amount;
+
+        if (method === 'CASH') methods.CASH.out += amount;
+        else if (method === 'QRIS') methods.QRIS.out += amount;
+        else if (method === 'TRANSFER' || method === 'TRF') methods.TRANSFER.out += amount;
+      });
+
+      const totalNet = totalIn - totalOut;
+      const totalBalance =
+        (methods.CASH.in - methods.CASH.out) +
+        (methods.QRIS.in - methods.QRIS.out) +
+        (methods.TRANSFER.in - methods.TRANSFER.out);
+
+      document.getElementById('statTotalIn').innerText = formatRupiah(totalIn);
+      document.getElementById('statTotalOut').innerText = formatRupiah(totalOut);
+      document.getElementById('statTotalNet').innerText = formatRupiah(totalNet);
+      document.getElementById('statTotalBalance').innerText = formatRupiah(totalBalance);
+
+      document.getElementById('methodCashIn').innerText = formatRupiah(methods.CASH.in);
+      document.getElementById('methodCashOut').innerText = formatRupiah(methods.CASH.out);
+      document.getElementById('methodCashBalance').innerText = formatRupiah(methods.CASH.in - methods.CASH.out);
+
+      document.getElementById('methodQrisIn').innerText = formatRupiah(methods.QRIS.in);
+      document.getElementById('methodQrisOut').innerText = formatRupiah(methods.QRIS.out);
+      document.getElementById('methodQrisBalance').innerText = formatRupiah(methods.QRIS.in - methods.QRIS.out);
+
+      document.getElementById('methodTransferIn').innerText = formatRupiah(methods.TRANSFER.in);
+      document.getElementById('methodTransferOut').innerText = formatRupiah(methods.TRANSFER.out);
+      document.getElementById('methodTransferBalance').innerText = formatRupiah(methods.TRANSFER.in - methods.TRANSFER.out);
+    }
+
+    function setBranchFilter(filterType) {
+      const allowed = ['shift_baru', 'minggu_ini', 'bulan_ini'];
+      if (!allowed.includes(filterType)) return;
+
+      activeFilter = filterType;
+
+      const btnShift = document.getElementById('btnFilterShift');
+      const btnMinggu = document.getElementById('btnFilterMinggu');
+      const btnBulan = document.getElementById('btnFilterBulan');
+
+      [btnShift, btnMinggu, btnBulan].forEach(btn => {
+        if (!btn) return;
+        btn.className = 'flex-1 sm:flex-none px-3 py-1 text-[11px] font-medium tracking-wider rounded transition text-[#7B7F8D] hover:text-[#EAEAEA] text-center uppercase';
+      });
+
+      const activeBtn = {
+        shift_baru: btnShift,
+        minggu_ini: btnMinggu,
+        bulan_ini: btnBulan
+      }[filterType];
+
+      if (activeBtn) {
+        activeBtn.className = 'flex-1 sm:flex-none px-3 py-1 text-[11px] font-bold tracking-wider rounded transition bg-[#5C6C8F] text-white text-center uppercase';
+      }
+
+      renderBranchTrays();
+    }
+
+    function renderBranchTrays() {
+      const container = document.getElementById('branchTrayContainer');
+      if (!container) return;
+
+      container.innerHTML = '';
+
+      const branches = masterDataCache?.summary?.branch_performance;
+
+      if (!Array.isArray(branches)) {
+        container.innerHTML = `<div class="col-span-full text-center py-8 text-xs font-mono-num text-[#7B7F8D]">Tidak ada data performa cabang.</div>`;
+        return;
+      }
+
+      if (branches.length === 0) {
+        container.innerHTML = `<div class="col-span-full text-center py-8 text-xs font-mono-num text-[#7B7F8D]">Belum ada data cabang.</div>`;
+        return;
+      }
+
+      const countLabel = document.querySelector('section p.text-\\[11px\\]');
+      if (countLabel) {
+        countLabel.textContent = `Ringkasan transaksi dan omset di ${branches.length} cabang`;
+      }
+
+      branches.forEach(b => {
+        if (!b || typeof b !== 'object') return;
+
+        const perf = b[activeFilter] && typeof b[activeFilter] === 'object'
+          ? b[activeFilter]
+          : { pemasukan: 0, pengeluaran: 0, omset: 0 };
+
+        const cabang = escapeHtml(b.cabang || '-');
+        const lastCloseText = escapeHtml(formatDate(b.last_close_book));
+
+        const cardHtml = `
+          <div class="bento-card p-4 flex flex-col justify-between space-y-4 hover:border-white/20 transition">
+            <div class="flex items-start justify-between">
+              <div>
+                <h3 class="font-bold text-[#EAEAEA] text-sm tracking-wide uppercase">${cabang}</h3>
+                <p class="text-[10px] text-[#7B7F8D] mt-0.5 tracking-wider">TUTUP BUKU: <span class="font-mono-num text-[#EAEAEA]">${lastCloseText}</span></p>
+              </div>
+              <span class="p-1.5 rounded-lg bg-white/5 border border-white/10 text-[#7B7F8D]">
+                <i data-lucide="store" class="w-3.5 h-3.5"></i>
+              </span>
+            </div>
+
+            <div class="space-y-2 pt-2 border-t border-white/[0.06]">
+              <div class="flex justify-between items-center text-xs">
+                <span class="text-[11px] text-[#7B7F8D] uppercase tracking-wider">Pemasukan</span>
+                <span class="font-mono-num font-semibold text-emerald-400">${formatRupiah(perf.pemasukan)}</span>
+              </div>
+              <div class="flex justify-between items-center text-xs">
+                <span class="text-[11px] text-[#7B7F8D] uppercase tracking-wider">Pengeluaran</span>
+                <span class="font-mono-num font-semibold text-rose-400">${formatRupiah(perf.pengeluaran)}</span>
+              </div>
+              <div class="pt-2 border-t border-white/[0.06] flex justify-between items-center">
+                <span class="text-[10px] font-bold text-[#EAEAEA] uppercase tracking-wider">Omset Bersih</span>
+                <span class="text-sm font-bold font-mono-num text-[#C7C5B8]">${formatRupiah(perf.omset)}</span>
+              </div>
+            </div>
+          </div>
+        `;
+
+        container.insertAdjacentHTML('beforeend', cardHtml);
+      });
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function getCloseBookTimestamp(log) {
+      if (!log || typeof log !== 'object') return 0;
+      return parseTimestamp(
+        log.waktu ??
+        log.createdAt ??
+        log.created_at ??
+        log.WAKTU_TUTUP_BUKU ??
+        log.tanggal ??
+        log.TANGGAL
+      );
+    }
+
+    function getLogUser(log) {
+      return log?.user ?? log?.kasir ?? log?.KASIR ?? '-';
+    }
+
+    function getLogBranch(log) {
+      return log?.cabang ?? log?.CABANG ?? '-';
+    }
+
+    function getLogTimestamp(log) {
+      return getCloseBookTimestamp(log);
+    }
+
+    function sortCloseBookLogs(logs) {
+      return (Array.isArray(logs) ? logs : [])
+        .filter(log => log && typeof log === 'object')
+        .map((log, index) => ({
+          log,
+          index,
+          ts: getLogTimestamp(log)
+        }))
+        .sort((a, b) => {
+          if (b.ts !== a.ts) return b.ts - a.ts;
+          return b.index - a.index;
+        })
+        .map(item => item.log);
+    }
+
+    function getPreviousCloseForLog(currentLog, allSortedLogs) {
+      const currentTs = getLogTimestamp(currentLog);
+      const currentBranch = getLogBranch(currentLog);
+
+      for (const candidate of allSortedLogs) {
+        if (candidate === currentLog) continue;
+
+        const candidateTs = getLogTimestamp(candidate);
+
+        if (
+          sameBranch(candidate, currentBranch) &&
+          candidateTs > 0 &&
+          candidateTs < currentTs
+        ) {
+          return candidate;
+        }
+      }
+
+      return null;
+    }
+
+    function calculateCloseBookDetail(currentLog, allSortedLogs) {
+      const currentTs = getLogTimestamp(currentLog);
+      const previousLog = getPreviousCloseForLog(currentLog, allSortedLogs);
+      const previousTs = previousLog ? getLogTimestamp(previousLog) : 0;
+      const branch = getLogBranch(currentLog);
+
+      const result = {
+        cashIn: 0,
+        cashOut: 0,
+        qrisIn: 0,
+        qrisOut: 0,
+        transferIn: 0,
+        transferOut: 0,
+        totalIn: 0,
+        totalOut: 0
+      };
+
+      const allIn = Array.isArray(masterDataCache?.money_in) ? masterDataCache.money_in : [];
+      const allOut = Array.isArray(masterDataCache?.money_out) ? masterDataCache.money_out : [];
+
+      const isInPeriod = (item) => {
+        if (!sameBranch(item, branch)) return false;
+
+        const ts = parseTimestamp(
+          item?.createdAt ??
+          item?.created_at ??
+          item?.TANGGAL ??
+          item?.tanggal ??
+          item?.WAKTU ??
+          item?.waktu ??
+          item?.DATE ??
+          item?.date ??
+          item?.timestamp
+        );
+
+        if (!ts || !currentTs) return false;
+
+        return ts > previousTs && ts <= currentTs;
+      };
+
+      allIn.forEach(item => {
+        if (!isInPeriod(item)) return;
+
+        const amount = getTransactionAmount(item);
+        const method = getTransactionMethod(item);
+
+        result.totalIn += amount;
+
+        if (method === 'CASH') result.cashIn += amount;
+        else if (method === 'QRIS') result.qrisIn += amount;
+        else if (method === 'TRANSFER' || method === 'TRF') result.transferIn += amount;
+      });
+
+      allOut.forEach(item => {
+        if (!isInPeriod(item)) return;
+
+        const amount = getTransactionAmount(item);
+        const method = getTransactionMethod(item);
+
+        result.totalOut += amount;
+
+        if (method === 'CASH') result.cashOut += amount;
+        else if (method === 'QRIS') result.qrisOut += amount;
+        else if (method === 'TRANSFER' || method === 'TRF') result.transferOut += amount;
+      });
+
+      result.cash = result.cashIn - result.cashOut;
+      result.qris = result.qrisIn - result.qrisOut;
+      result.transfer = result.transferIn - result.transferOut;
+      result.net = result.totalIn - result.totalOut;
+
+      return {
+        ...result,
+        previousLog,
+        previousTs,
+        currentTs
+      };
+    }
+
+    function openCloseBookDetail(index) {
+      const logs = sortCloseBookLogs(masterDataCache?.pembukuan_logs);
+      const currentLog = logs[index];
+
+      if (!currentLog) return;
+
+      const detail = calculateCloseBookDetail(currentLog, logs);
+      const branch = getLogBranch(currentLog);
+      const user = getLogUser(currentLog);
+
+      document.getElementById('detailBranch').innerText = branch;
+      document.getElementById('detailMeta').innerText =
+        `${user} • ${formatDate(currentLog.waktu ?? currentLog.createdAt ?? currentLog.created_at ?? currentLog.tanggal ?? currentLog.TANGGAL)}`;
+
+      const fromText = detail.previousTs
+        ? formatDate(detail.previousTs)
+        : 'Awal data';
+      const toText = detail.currentTs
+        ? formatDate(detail.currentTs)
+        : '-';
+
+      document.getElementById('detailPeriod').innerText =
+        `${fromText} → ${toText}`;
+
+      document.getElementById('detailCashIn').innerText = formatRupiah(detail.cashIn);
+      document.getElementById('detailCashOut').innerText = formatRupiah(detail.cashOut);
+      document.getElementById('detailCashTotal').innerText = formatRupiah(detail.cash);
+
+      document.getElementById('detailQrisIn').innerText = formatRupiah(detail.qrisIn);
+      document.getElementById('detailQrisOut').innerText = formatRupiah(detail.qrisOut);
+      document.getElementById('detailQrisTotal').innerText = formatRupiah(detail.qris);
+
+      document.getElementById('detailTransferIn').innerText = formatRupiah(detail.transferIn);
+      document.getElementById('detailTransferOut').innerText = formatRupiah(detail.transferOut);
+      document.getElementById('detailTransferTotal').innerText = formatRupiah(detail.transfer);
+
+      document.getElementById('detailTotalIn').innerText = formatRupiah(detail.totalIn);
+      document.getElementById('detailTotalOut').innerText = formatRupiah(detail.totalOut);
+      document.getElementById('detailNet').innerText = formatRupiah(detail.net);
+
+      const modal = document.getElementById('closeBookDetailModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeCloseBookDetail() {
+      const modal = document.getElementById('closeBookDetailModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderCloseBookTable() {
+      const tbody = document.getElementById('tableCloseBookBody');
+      if (!tbody) return;
+
+      tbody.innerHTML = '';
+
+      const logs = masterDataCache?.pembukuan_logs;
+
+      if (!Array.isArray(logs) || logs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-xs font-mono-num text-[#7B7F8D]">Belum ada riwayat tutup buku</td></tr>`;
+        return;
+      }
+
+      // Backend sekarang mengirim seluruh histori.
+      // Master tetap menampilkan 10 terbaru, tetapi seluruh histori
+      // dipakai sebagai referensi untuk mencari previous close per cabang.
+      const allSortedLogs = sortCloseBookLogs(logs);
+      const visibleLogs = allSortedLogs.slice(0, 10);
+
+      visibleLogs.forEach((log, index) => {
+        const waktu = escapeHtml(formatDate(
+          log.waktu ?? log.createdAt ?? log.created_at ?? log.WAKTU_TUTUP_BUKU ?? log.tanggal ?? log.TANGGAL
+        ));
+        const cabang = escapeHtml(getLogBranch(log));
+        const user = escapeHtml(getLogUser(log));
+
+        const detail = calculateCloseBookDetail(log, allSortedLogs);
+
+        const trHtml = `
+          <tr
+            class="hover:bg-white/[0.04] transition cursor-pointer"
+            onclick="openCloseBookDetail(${index})"
+            title="Klik untuk melihat breakdown Cash / QRIS / Transfer"
+          >
+            <td class="py-2.5 px-3 whitespace-nowrap font-mono-num text-[#7B7F8D] text-[11px]">${waktu}</td>
+            <td class="py-2.5 px-3 font-semibold text-[#EAEAEA] uppercase tracking-wide">${cabang}</td>
+            <td class="py-2.5 px-3 text-[#7B7F8D]">${user}</td>
+            <td class="py-2.5 px-3 text-right font-mono-num font-medium text-emerald-400">${formatRupiah(detail.totalIn)}</td>
+            <td class="py-2.5 px-3 text-right font-mono-num font-medium text-rose-400">${formatRupiah(detail.totalOut)}</td>
+          </tr>
+        `;
+
+        tbody.insertAdjacentHTML('beforeend', trHtml);
+      });
+    }
+
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        closeCloseBookDetail();
+      }
+    });
+
+    function logout() {
+      // Jangan gunakan localStorage.clear() agar setting/penyimpanan aplikasi lain
+      // pada domain yang sama tidak ikut terhapus.
+      localStorage.removeItem('warung_acil_session');
+      window.location.href = 'index.html';
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      fetchMasterData();
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
