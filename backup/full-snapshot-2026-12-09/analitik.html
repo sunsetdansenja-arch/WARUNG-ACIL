@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Analitik Omset - Business Intelligence</title>
+  
+  <!-- Panggil config.js paling atas -->
+  <script src="config.js"></script>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Fonts Inspired by Modern Minimalist Technical Dashboard -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #121316;
+      color: #E2E8F0;
+    }
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #121316;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2A2B30;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3F4048;
+    }
+  </style>
+</head>
+<body class="bg-[#121316] min-h-screen text-[#E2E8F0] font-sans pb-10 selection:bg-[#53627D] selection:text-white">
+
+  <!-- Navigation Header -->
+  <nav class="bg-[#1C1D21] text-white border-b border-[#2A2B30] sticky top-0 z-30 shadow-2xl">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex justify-between items-center">
+      <div class="flex items-center space-x-3">
+        <div class="w-2.5 h-2.5 rounded-full bg-[#53627D] animate-pulse"></div>
+        <div>
+          <h1 class="font-bold text-sm font-mono-tech tracking-wider uppercase text-white flex items-center gap-2">
+            <i class="fa-solid fa-chart-line text-[#53627D]"></i>
+            <span id="dashboardTitle">Business Intelligence & Analytics</span>
+          </h1>
+          <p class="text-[11px] text-[#8E929B] font-mono-tech" id="dashboardSubtitle">Monitoring Dashboard Multi-Entitas</p>
+        </div>
+      </div>
+      <div class="flex items-center space-x-2">
+        <button onclick="fetchData()" class="bg-[#121316] hover:bg-[#2A2B30] text-xs text-[#8E929B] hover:text-white px-3.5 py-1.5 rounded-lg border border-[#2A2B30] font-mono-tech transition cursor-pointer flex items-center gap-1.5">
+          <i class="fa-solid fa-rotate"></i> REFRESH
+        </button>
+        <a href="master.html" class="bg-[#53627D] hover:bg-[#64748B] text-xs text-white px-3.5 py-1.5 rounded-lg border border-[#64748B] font-mono-tech transition flex items-center gap-1.5">
+          ← KEMBALI
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- Control Bar Segmentasi Data & Entitas Usaha -->
+    <div class="bg-[#1C1D21] p-4 rounded-xl shadow-xl border border-[#2A2B30] flex flex-wrap items-center justify-between gap-4 font-mono-tech">
+      <div class="flex items-center space-x-3">
+        <div class="p-2.5 bg-[#121316] text-[#53627D] rounded-lg border border-[#2A2B30]">
+          <i class="fa-solid fa-layer-group text-base"></i>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-[#8E929B] tracking-widest">Lingkup Monitoring Analitik</label>
+          <select id="entityScopeFilter" onchange="handleScopeChange()" class="mt-1 text-xs font-bold border border-[#2A2B30] px-3 py-1.5 rounded-lg focus:ring-1 focus:ring-[#53627D] outline-none text-white bg-[#121316]">
+            <!-- Pilihan diisi secara dinamis via JS sesuai Role User -->
+          </select>
+        </div>
+      </div>
+
+      <div class="flex items-center space-x-3">
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-[#8E929B] tracking-widest">Filter Cabang Spesifik</label>
+          <select id="branchChartFilter" onchange="updateChartAndAnalytics()" class="mt-1 text-xs border border-[#2A2B30] px-3 py-1.5 rounded-lg focus:ring-1 focus:ring-[#53627D] outline-none text-white bg-[#121316]">
+            <option value="">Semua Cabang Lingkup</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-[#8E929B] tracking-widest">Periode Tren</label>
+          <select id="chartPeriodFilter" onchange="updateChartAndAnalytics()" class="mt-1 text-xs border border-[#2A2B30] px-3 py-1.5 rounded-lg focus:ring-1 focus:ring-[#53627D] outline-none text-white bg-[#121316]">
+            <option value="12m">12 Bulan Terakhir</option>
+            <option value="6m">6 Bulan Terakhir</option>
+            <option value="30d">30 Hari Terakhir</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chart Grafik Omset -->
+    <div class="bg-[#1C1D21] rounded-xl p-5 shadow-xl border border-[#2A2B30] space-y-4">
+      <div class="flex justify-between items-center border-b border-[#2A2B30] pb-3">
+        <div>
+          <h3 class="font-bold text-xs font-mono-tech text-white uppercase tracking-wider flex items-center gap-2">
+            <i class="fa-solid fa-[#53627D] fa-chart-line"></i> GRAFIK PERFORMANCE OMSET
+          </h3>
+          <p class="text-[11px] font-mono-tech text-[#8E929B] mt-0.5" id="chartScopeLabel">Menampilkan data sesuai lingkup terpilih</p>
+        </div>
+        <span class="text-xs px-3 py-1 bg-[#121316] text-[#4E9F79] font-bold font-mono-tech rounded border border-[#2A2B30]" id="totalOmsetSummary">Rp 0</span>
+      </div>
+      
+      <div class="w-full h-72 relative">
+        <canvas id="omsetChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Top Performance vs Expense Cabang -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="bg-[#1C1D21] p-4 rounded-xl border border-[#2A2B30] shadow-xl flex items-center justify-between">
+        <div>
+          <p class="text-[11px] font-bold text-[#4E9F79] uppercase tracking-widest font-mono-tech">🏆 Top Performance Cabang</p>
+          <h4 class="text-base font-bold text-white font-mono-tech mt-1" id="topBranch">Memuat...</h4>
+          <p class="text-xs text-[#8E929B] font-mono-tech mt-0.5" id="topBranchSub">Kontribusi omset terbesar</p>
+        </div>
+        <div class="p-3 bg-[#121316] text-amber-400 rounded-lg border border-[#2A2B30] text-xl">
+          <i class="fa-solid fa-trophy"></i>
+        </div>
+      </div>
+
+      <div class="bg-[#1C1D21] p-4 rounded-xl border border-[#2A2B30] shadow-xl flex items-center justify-between">
+        <div>
+          <p class="text-[11px] font-bold text-rose-400 uppercase tracking-widest font-mono-tech">💸 Top Expense Cabang</p>
+          <h4 class="text-base font-bold text-white font-mono-tech mt-1" id="topExpenseBranch">Memuat...</h4>
+          <p class="text-xs text-[#8E929B] font-mono-tech mt-0.5" id="topExpenseSub">Pengeluaran terbiaya paling tinggi</p>
+        </div>
+        <div class="p-3 bg-[#121316] text-rose-400 rounded-lg border border-[#2A2B30] text-xl">
+          <i class="fa-solid fa-arrow-trend-down"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- Analisis Jam Sibuk dan Sepi -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="bg-[#1C1D21] p-4 rounded-xl border border-[#2A2B30] shadow-xl flex items-center space-x-3">
+        <div class="p-3 bg-[#121316] text-amber-400 rounded-lg border border-[#2A2B30] text-lg">🔥</div>
+        <div>
+          <p class="text-[10px] font-bold text-[#8E929B] uppercase tracking-widest font-mono-tech">Jam Transaksi Paling Aktif</p>
+          <h4 class="text-sm font-bold text-white font-mono-tech" id="busyHour">Memuat...</h4>
+        </div>
+      </div>
+
+      <div class="bg-[#1C1D21] p-4 rounded-xl border border-[#2A2B30] shadow-xl flex items-center space-x-3">
+        <div class="p-3 bg-[#121316] text-[#53627D] rounded-lg border border-[#2A2B30] text-lg">🧊</div>
+        <div>
+          <p class="text-[10px] font-bold text-[#8E929B] uppercase tracking-widest font-mono-tech">Jam Transaksi Paling Sepi</p>
+          <h4 class="text-sm font-bold text-white font-mono-tech" id="quietHour">Memuat...</h4>
+        </div>
+      </div>
+    </div>
+
+    <!-- Analytics Insight Tambahan -->
+    <div class="border-t border-[#2A2B30] pt-4 space-y-4">
+      <h3 class="font-bold text-xs text-[#8E929B] font-mono-tech uppercase tracking-widest flex items-center gap-2">
+        <i class="fa-regular fa-lightbulb text-amber-400"></i> STRATEGIC ANALYTICS INSIGHT
+      </h3>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- Fitur 1: Preferensi Payment Method -->
+        <div class="bg-[#1C1D21] p-4 rounded-xl border border-[#2A2B30] shadow-xl space-y-1 font-mono-tech">
+          <span class="text-[10px] font-bold text-[#53627D] uppercase tracking-wider block">1. METODE PEMBAYARAN UTAMA</span>
+          <h5 class="text-sm font-bold text-white" id="topPaymentMethod">Memuat...</h5>
+          <p class="text-[11px] text-[#8E929B]">Dominasi pilihan pembayaran pelanggan.</p>
+        </div>
+
+        <!-- Fitur 2: Forecasting Omset Akhir Bulan -->
+        <div class="bg-[#1C1D21] p-4 rounded-xl border border-[#2A2B30] shadow-xl space-y-1 font-mono-tech">
+          <span class="text-[10px] font-bold text-[#4E9F79] uppercase tracking-wider block">2. PROYEKSI OMSET AKHIR BULAN</span>
+          <h5 class="text-sm font-bold text-white" id="forecastOmset">Memuat...</h5>
+          <p class="text-[11px] text-[#8E929B]">Estimasi total pemasukan berdasarkan performa saat ini.</p>
+        </div>
+
+        <!-- Fitur 3: Deteksi Fraud & Anomali -->
+        <div class="bg-[#1C1D21] p-4 rounded-xl border border-[#2A2B30] shadow-xl space-y-1 font-mono-tech">
+          <span class="text-[10px] font-bold text-rose-400 uppercase tracking-wider block">3. ALERT ANOMALI / RISK</span>
+          <h5 class="text-sm font-bold text-white" id="anomalyAlert">Memuat...</h5>
+          <p class="text-[11px] text-[#8E929B]">Deteksi pengeluaran &gt; Rp 500.000 dalam 1 transaksi.</p>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    const API_URL = (typeof CONFIG !== 'undefined' && CONFIG.WEBHOOK_URL) 
+      ? CONFIG.WEBHOOK_URL 
+      : "https://n8n-mzbmiib3etk4.kangkung.sumopod.my.id/webhook/0c2f335e-543b-4f3e-968e-f70d412f194b";
+    
+    let rawMoneyIn = [];
+    let rawMoneyOut = [];
+    let omsetChartInstance = null;
+
+    // Menentukan role pengguna aktif ('acil' atau 'lulu')
+    const currentUserRole = (typeof CONFIG !== 'undefined' && CONFIG.CURRENT_USER_ROLE) 
+      ? CONFIG.CURRENT_USER_ROLE 
+      : 'acil';
+
+    document.addEventListener("DOMContentLoaded", () => {
+      setupScopeOptions();
+      initChart();
+      fetchData();
+    });
+
+    // Inisialisasi Opsi Dropdown Sesuai Peraturan Akses
+    function setupScopeOptions() {
+      const scopeSelect = document.getElementById("entityScopeFilter");
+      scopeSelect.innerHTML = "";
+
+      if (currentUserRole === 'acil') {
+        document.getElementById("dashboardTitle").innerText = "Warung Acil - Executive Intelligence";
+        document.getElementById("dashboardSubtitle").innerText = "Monitoring Khusus Acil, Acil & Lulu, serta Kombinasi Total";
+
+        scopeSelect.appendChild(new Option("Khusus Warung Acil", "acil_only"));
+        scopeSelect.appendChild(new Option("Warung Acil & Warung Lulu", "acil_lulu"));
+        scopeSelect.appendChild(new Option("Kombinasi Kedua-duanya (Total)", "combined"));
+      } else {
+        // PERATURAN KHUSUS LULU: Hanya Warung Lulu dan Acil
+        document.getElementById("dashboardTitle").innerText = "Warung Lulu - Executive Intelligence";
+        document.getElementById("dashboardSubtitle").innerText = "Monitoring Terbatas: Warung Lulu & Warung Acil";
+
+        scopeSelect.appendChild(new Option("Warung Lulu & Warung Acil", "lulu_acil"));
+      }
+
+      populateBranchFilter();
+    }
+
+    // Mengisi Filter Cabang Berdasarkan Lingkup yang Dipilih
+    function populateBranchFilter() {
+      const branchSelect = document.getElementById("branchChartFilter");
+      branchSelect.innerHTML = '<option value="">Semua Cabang Lingkup</option>';
+
+      const branches = (typeof CONFIG !== 'undefined' && CONFIG.BRANCHES) 
+        ? CONFIG.BRANCHES 
+        : {'1': 'WARUNG ACIL - BJM 1', '2': 'WARUNG ACIL - BJM 2', '3': 'WARUNG ACIL - BJM 3', '4': 'WARUNG ACIL - BJB 1', '5': 'WARUNG ACIL - BJB 2', '6': 'WARUNG ACIL - MTP 1'};
+
+      const currentScope = document.getElementById("entityScopeFilter").value;
+
+      Object.keys(branches).forEach(code => {
+        const name = branches[code];
+        let include = false;
+
+        if (currentScope === 'acil_only') {
+          include = name.toUpperCase().includes('ACIL');
+        } else {
+          // Opsi acil_lulu, combined, dan lulu_acil mencakup semua cabang
+          include = true;
+        }
+
+        if (include) {
+          const opt = document.createElement('option');
+          opt.value = code;
+          opt.textContent = name;
+          branchSelect.appendChild(opt);
+        }
+      });
+    }
+
+    function handleScopeChange() {
+      populateBranchFilter();
+      updateChartAndAnalytics();
+    }
+
+    function getBranchName(code) {
+      if (typeof CONFIG !== 'undefined' && CONFIG.getBranchName) {
+        return CONFIG.getBranchName(code);
+      }
+      return `CABANG ${code}`;
+    }
+
+    // Inisialisasi Chart.js dengan Theme Modern Tech (Dark Mode)
+    function initChart() {
+      const ctx = document.getElementById('omsetChart').getContext('2d');
+      omsetChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: [],
+          datasets: [{
+            label: 'Total Omset (Rp)',
+            data: [],
+            borderColor: '#53627D',
+            backgroundColor: 'rgba(83, 98, 125, 0.15)',
+            fill: true,
+            tension: 0.3,
+            borderWidth: 2,
+            pointRadius: 4,
+            pointBackgroundColor: '#53627D',
+            pointBorderColor: '#1C1D21',
+            pointBorderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#121316',
+              titleColor: '#E2E8F0',
+              bodyColor: '#4E9F79',
+              borderColor: '#2A2B30',
+              borderWidth: 1,
+              padding: 10,
+              displayColors: false,
+              callbacks: {
+                label: function(context) {
+                  return ' Omset: ' + formatRupiah(context.parsed.y);
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: {
+                color: '#2A2B30',
+                drawBorder: false
+              },
+              ticks: {
+                color: '#8E929B',
+                font: { family: 'JetBrains Mono', size: 10 }
+              }
+            },
+            y: {
+              beginAtZero: true,
+              grid: {
+                color: '#2A2B30',
+                drawBorder: false
+              },
+              ticks: {
+                color: '#8E929B',
+                font: { family: 'JetBrains Mono', size: 10 },
+                callback: function(value) {
+                  return 'Rp ' + (value / 1000).toLocaleString('id-ID') + 'k';
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function parseN8nResponse(res) {
+      let root = Array.isArray(res) && res.length > 0 ? res[0] : res;
+      let moneyIn = [];
+      let moneyOut = [];
+
+      if (root && root.data) {
+        moneyIn = root.data.money_in || [];
+        moneyOut = root.data.money_out || [];
+      } else if (root && (root.money_in || root.money_out)) {
+        moneyIn = root.money_in || [];
+        moneyOut = root.money_out || [];
+      }
+
+      const normalize = (item, defaultType) => {
+        const d = item.json || item;
+        
+        let dateObj = new Date(d.createdAt || d.WAKTU || d.waktu || d.created_at);
+        if (isNaN(dateObj.getTime())) dateObj = new Date();
+
+        const rawNominal = d.NOMINAL ?? d["NOMINAL UANG KELUAR"] ?? d.nominal ?? 0;
+        const nominal = typeof rawNominal === "string" 
+          ? parseFloat(rawNominal.replace(/[^0-9.-]+/g, "")) || 0 
+          : parseFloat(rawNominal || 0);
+
+        const rawCabang = d.CABANG || d.cabang || "1";
+
+        return {
+          id: d.id || d.ID || Math.random(),
+          date: dateObj,
+          cabang: String(rawCabang).trim(),
+          tipe: defaultType,
+          nominal: nominal,
+          transaksi: (d.TRANSAKSI || d.KETERANGAN || d["PENGELUARAN UNTUK"] || d.transaksi || "CASH").toLowerCase(),
+          kasir: d.KASIR || d["NAMA KASIR"] || d.kasir || "-"
+        };
+      };
+
+      return {
+        moneyIn: moneyIn.map(i => normalize(i, 'in')).filter(i => i.nominal > 0),
+        moneyOut: moneyOut.map(i => normalize(i, 'out')).filter(i => i.nominal > 0)
+      };
+    }
+
+    async function fetchData() {
+      try {
+        const response = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify({ action: "get_data" })
+        });
+
+        if (!response.ok) throw new Error("Gagal mengambil data server");
+
+        const json = await response.json();
+        const parsed = parseN8nResponse(json);
+
+        rawMoneyIn = parsed.moneyIn;
+        rawMoneyOut = parsed.moneyOut;
+
+        updateChartAndAnalytics();
+
+      } catch (err) {
+        console.error("Error fetching data:", err);
+        alert("Gagal memperbarui data analitik.");
+      }
+    }
+
+    // Filter Data Menurut Lingkup Dan Cabang
+    function filterDataByScope(dataList) {
+      const scope = document.getElementById("entityScopeFilter").value;
+      const selectedBranch = document.getElementById("branchChartFilter").value;
+
+      return dataList.filter(item => {
+        const branchFullName = getBranchName(item.cabang).toUpperCase();
+        let matchScope = false;
+
+        if (scope === 'acil_only') {
+          matchScope = branchFullName.includes('ACIL');
+        } else if (scope === 'lulu_acil' || scope === 'acil_lulu' || scope === 'combined') {
+          matchScope = branchFullName.includes('ACIL') || branchFullName.includes('LULU');
+        } else {
+          matchScope = true;
+        }
+
+        const matchBranch = selectedBranch === "" || String(item.cabang) === String(selectedBranch);
+        return matchScope && matchBranch;
+      });
+    }
+
+    function updateChartAndAnalytics() {
+      const period = document.getElementById("chartPeriodFilter").value;
+
+      const filteredIn = filterDataByScope(rawMoneyIn);
+      const filteredOut = filterDataByScope(rawMoneyOut);
+
+      // Ringkasan Total Omset Lingkup Terpilih
+      const totalOmset = filteredIn.reduce((sum, item) => sum + item.nominal, 0);
+      document.getElementById("totalOmsetSummary").innerText = formatRupiah(totalOmset);
+
+      renderChartData(filteredIn, period);
+      calculateTopBranches(filteredIn, filteredOut);
+      calculatePeakHours(filteredIn);
+      calculatePaymentMethods(filteredIn);
+      calculateMonthlyForecast(filteredIn);
+      detectAnomalies(filteredOut);
+    }
+
+    function renderChartData(data, period) {
+      const now = new Date();
+      let labels = [];
+      let chartValues = [];
+
+      if (period === '30d') {
+        let dailyMap = {};
+        for (let i = 29; i >= 0; i--) {
+          let d = new Date();
+          d.setDate(now.getDate() - i);
+          let key = d.toISOString().split('T')[0];
+          let label = d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+          dailyMap[key] = { label, total: 0 };
+        }
+
+        data.forEach(item => {
+          let key = item.date.toISOString().split('T')[0];
+          if (dailyMap[key]) {
+            dailyMap[key].total += item.nominal;
+          }
+        });
+
+        Object.values(dailyMap).forEach(v => {
+          labels.push(v.label);
+          chartValues.push(v.total);
+        });
+
+      } else {
+        let monthsCount = period === '6m' ? 6 : 12;
+        let monthlyMap = {};
+
+        for (let i = monthsCount - 1; i >= 0; i--) {
+          let d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+          let key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+          let label = d.toLocaleDateString('id-ID', { month: 'short', year: '2-digit' });
+          monthlyMap[key] = { label, total: 0 };
+        }
+
+        data.forEach(item => {
+          let key = `${item.date.getFullYear()}-${String(item.date.getMonth() + 1).padStart(2, '0')}`;
+          if (monthlyMap[key]) {
+            monthlyMap[key].total += item.nominal;
+          }
+        });
+
+        Object.values(monthlyMap).forEach(v => {
+          labels.push(v.label);
+          chartValues.push(v.total);
+        });
+      }
+
+      omsetChartInstance.data.labels = labels;
+      omsetChartInstance.data.datasets[0].data = chartValues;
+      omsetChartInstance.update();
+    }
+
+    function calculateTopBranches(inData, outData) {
+      const branchInMap = {};
+      const branchOutMap = {};
+
+      inData.forEach(i => {
+        branchInMap[i.cabang] = (branchInMap[i.cabang] || 0) + i.nominal;
+      });
+
+      outData.forEach(i => {
+        branchOutMap[i.cabang] = (branchOutMap[i.cabang] || 0) + i.nominal;
+      });
+
+      const topIn = Object.keys(branchInMap).reduce((a, b) => branchInMap[a] > branchInMap[b] ? a : b, "-");
+      const topOut = Object.keys(branchOutMap).reduce((a, b) => branchOutMap[a] > branchOutMap[b] ? a : b, "-");
+
+      document.getElementById("topBranch").innerText = topIn !== "-" ? getBranchName(topIn) : "Tidak ada data";
+      document.getElementById("topBranchSub").innerText = topIn !== "-" ? `Omset: ${formatRupiah(branchInMap[topIn])}` : "Kontribusi omset terbesar";
+
+      document.getElementById("topExpenseBranch").innerText = topOut !== "-" ? getBranchName(topOut) : "Tidak ada data";
+      document.getElementById("topExpenseSub").innerText = topOut !== "-" ? `Pengeluaran: ${formatRupiah(branchOutMap[topOut])}` : "Pengeluaran terbiaya paling tinggi";
+    }
+
+    function calculatePeakHours(data) {
+      if (data.length === 0) {
+        document.getElementById("busyHour").innerText = "-";
+        document.getElementById("quietHour").innerText = "-";
+        return;
+      }
+
+      let hourCounts = Array(24).fill(0);
+      data.forEach(i => {
+        let hour = i.date.getHours();
+        hourCounts[hour]++;
+      });
+
+      let maxHour = 0;
+      let minHour = 0;
+      let maxVal = -1;
+      let minVal = Infinity;
+
+      for (let h = 7; h <= 22; h++) {
+        if (hourCounts[h] > maxVal) {
+          maxVal = hourCounts[h];
+          maxHour = h;
+        }
+        if (hourCounts[h] < minVal) {
+          minVal = hourCounts[h];
+          minHour = h;
+        }
+      }
+
+      document.getElementById("busyHour").innerText = `${String(maxHour).padStart(2, '0')}:00 - ${String(maxHour + 2).padStart(2, '0')}:00 WIB`;
+      document.getElementById("quietHour").innerText = `${String(minHour).padStart(2, '0')}:00 - ${String(minHour + 2).padStart(2, '0')}:00 WIB`;
+    }
+
+    function calculatePaymentMethods(data) {
+      if (data.length === 0) {
+        document.getElementById("topPaymentMethod").innerText = "-";
+        return;
+      }
+
+      let methods = { cash: 0, qris: 0, transfer: 0 };
+      let total = 0;
+
+      data.forEach(i => {
+        let t = i.transaksi;
+        if (t.includes('qris')) methods.qris++;
+        else if (t.includes('transfer')) methods.transfer++;
+        else methods.cash++;
+        total++;
+      });
+
+      let maxMethod = 'cash';
+      if (methods.qris > methods[maxMethod]) maxMethod = 'qris';
+      if (methods.transfer > methods[maxMethod]) maxMethod = 'transfer';
+
+      let percentage = Math.round((methods[maxMethod] / total) * 100) || 0;
+      document.getElementById("topPaymentMethod").innerText = `Dominasi ${maxMethod.toUpperCase()} (${percentage}%)`;
+    }
+
+    function calculateMonthlyForecast(data) {
+      const now = new Date();
+      const currentMonth = now.getMonth();
+      const currentYear = now.getFullYear();
+
+      const currentMonthData = data.filter(i => i.date.getMonth() === currentMonth && i.date.getFullYear() === currentYear);
+      const totalSoFar = currentMonthData.reduce((sum, i) => sum + i.nominal, 0);
+
+      const dayOfMonth = now.getDate();
+      const totalDaysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+      const avgPerDay = dayOfMonth > 0 ? totalSoFar / dayOfMonth : 0;
+      const forecast = avgPerDay * totalDaysInMonth;
+
+      document.getElementById("forecastOmset").innerText = `Est. ${formatRupiah(forecast)}`;
+    }
+
+    function detectAnomalies(outData) {
+      const threshold = 500000;
+      const suspicious = outData.filter(i => i.nominal >= threshold);
+
+      document.getElementById("anomalyAlert").innerText = `${suspicious.length} Transaksi Mencurigakan`;
+    }
+
+    function formatRupiah(amount) {
+      return new Intl.NumberFormat("id-ID", {
+        style: "currency",
+        currency: "IDR",
+        maximumFractionDigits: 0
+      }).format(amount);
+    }
+  </script>
+</body>
+</html>
